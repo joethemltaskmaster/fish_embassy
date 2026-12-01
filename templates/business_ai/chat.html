@@ -33,10 +33,44 @@
     const div = document.createElement('div');
     div.className = `message message--${role === 'user' ? 'primary' : 'info'}`;
     div.style.alignSelf = role === 'user' ? 'flex-end' : 'flex-start';
-    div.style.maxWidth = '80%';
-    div.style.background = role === 'user' ? 'var(--brand)' : 'var(--info-bg)';
-    div.style.color = role === 'user' ? '#fff' : 'var(--info)';
-    div.textContent = text;
+    div.style.maxWidth = '85%';
+
+    if (role === 'user') {
+      div.style.background = 'var(--brand)';
+      div.style.color = '#fff';
+      div.textContent = text; // User text remains plain
+    } else {
+      div.style.background = 'var(--info-bg)';
+      div.style.color = 'var(--info)';
+
+      // --- Markdown Parser for AI Responses ---
+      // 1. Escape HTML to prevent XSS
+      let safeText = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      // 2. Convert **bold** to <strong>
+      safeText = safeText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+      // 3. Convert * lists into HTML bullet points
+      safeText = safeText.replace(/^\s*\*\s+(.*)$/gm, '<li>$1</li>');
+
+      // 4. Wrap <li> items in a <ul> list
+      safeText = safeText.replace(/(<li>.*<\/li>)/g, '<ul style="margin-top: 8px; margin-bottom: 8px; padding-left: 20px;">$1</ul>');
+
+      // 5. Convert numbered lists (1. 2. 3.)
+      safeText = safeText.replace(/^\s*\d+\.\s+(.*)$/gm, '<li>$1</li>');
+
+      // 6. Convert newlines to <br>
+      safeText = safeText.replace(/\n/g, '<br>');
+
+      // 7. Clean up double breaks inside lists
+      safeText = safeText.replace(/<br><ul>/g, '<ul>').replace(/<\/ul><br>/g, '</ul>');
+
+      div.innerHTML = safeText;
+    }
+
     chatHistory.appendChild(div);
     chatHistory.scrollTop = chatHistory.scrollHeight;
   }
